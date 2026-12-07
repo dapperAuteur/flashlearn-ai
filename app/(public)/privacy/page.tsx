@@ -23,7 +23,7 @@ export default function PrivacyPage() {
       <main id="main-content" className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-50">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">Privacy Policy</h1>
-          <p className="text-sm text-gray-500 mb-8">Last updated: March 25, 2026</p>
+          <p className="text-sm text-gray-500 mb-8">Last updated: December 7, 2026</p>
 
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 sm:p-8 prose prose-gray max-w-none">
             <h2>1. Information We Collect</h2>
@@ -59,7 +59,7 @@ export default function PrivacyPage() {
             <h2>4. Data Sharing</h2>
             <p>We do not sell your personal information. We share data only with:</p>
             <ul>
-              <li><strong>Service providers:</strong> Stripe (payments), Cloudinary (image storage), Mailgun/Resend (email), Google (AI generation), Upstash (caching)</li>
+              <li><strong>Service providers:</strong> Stripe (payments), Cloudinary (image storage), Mailgun (email), Google (AI generation), Upstash (caching)</li>
               <li><strong>Other users:</strong> only information you choose to make public (public profile, public flashcard sets, versus challenge results)</li>
               <li><strong>Law enforcement:</strong> only when legally required</li>
             </ul>
