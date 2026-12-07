@@ -32,7 +32,7 @@
     "@ai-sdk/google": "^3.0.80",
     "@ai-sdk/mistral": "^3.0.37",
     "@ai-sdk/openai-compatible": "^2.0.48",
-    "@google/genai": "^0.10.0",
+    "@google/genai": "^3.7.0",
     "@google/generative-ai": "^0.24.1",
     "@headlessui/react": "^2.2.1",
     "@heroicons/react": "^2.2.0",
@@ -79,7 +79,7 @@
     "stripe": "^20.3.1",
     "tailwind-merge": "^3.3.1",
     "youtube-transcript": "^1.2.1",
-    "zod": "^3.24.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
