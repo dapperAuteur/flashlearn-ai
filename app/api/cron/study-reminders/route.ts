@@ -95,13 +95,19 @@ async function runRemindersPhase(): Promise<RemindersSummary> {
           user.name || 'Learner'
         );
 
-        await sendEmail({
+        const result = await sendEmail({
           to: user.email,
           subject,
           html,
         });
 
-        sent++;
+        // sendEmail reports failures instead of throwing, so count from its result.
+        if (result.success) {
+          sent++;
+        } else {
+          console.error(`[cron/study-reminders] Failed to send to ${user.email}:`, result.error);
+          failed++;
+        }
       } catch (err) {
         console.error(`[cron/study-reminders] Failed to send to ${user.email}:`, err);
         failed++;

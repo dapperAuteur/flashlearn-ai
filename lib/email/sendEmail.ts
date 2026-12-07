@@ -1,4 +1,5 @@
-import nodemailer from 'nodemailer';
+import formData from 'form-data';
+import Mailgun from 'mailgun.js';
 
 interface EmailOptions {
   to: string;
@@ -6,43 +7,43 @@ interface EmailOptions {
   html: string;
 }
 
-export async function sendEmail({ to, subject, html }: EmailOptions) {
-  // Create a testing account for development
-  // In production, you would use real SMTP credentials
-  const testAccount = await nodemailer.createTestAccount();
-  console.log('Created test email account:', testAccount.user);
-  
-  // Create a transporter object
-  const transporter = nodemailer.createTransport({
-    host: process.env.EMAIL_SERVER_HOST || 'smtp.ethereal.email',
-    port: parseInt(process.env.EMAIL_SERVER_PORT || '587'),
-    secure: process.env.EMAIL_SERVER_SECURE === 'true',
-    auth: {
-      user: process.env.EMAIL_SERVER_USER || testAccount.user,
-      pass: process.env.EMAIL_SERVER_PASSWORD || testAccount.pass,
-    },
-  });
+export interface SendEmailResult {
+  success: boolean;
+  messageId?: string;
+  error?: unknown;
+}
+
+/** The same fallback sender the other Mailgun paths use when EMAIL_FROM is unset. */
+const DEFAULT_FROM = 'FlashLearnAI.WitUS.Online <noreply@witus.online>';
+
+/**
+ * Send one HTML email through Mailgun's HTTP API, the mailer every FlashLearnAI email uses
+ * (CLAUDE.md, "Email rule"). It replaces an SMTP path through nodemailer, which also created a
+ * throwaway Ethereal test account on every send, production included.
+ *
+ * It never throws: the Cash App route fires sends without awaiting them, so every failure,
+ * including missing configuration, comes back as `{ success: false, error }`.
+ */
+export async function sendEmail({ to, subject, html }: EmailOptions): Promise<SendEmailResult> {
+  const key = process.env.MAILGUN_API_KEY;
+  const domain = process.env.MAILGUN_DOMAIN;
+  if (!key || !domain) {
+    const error = new Error('Mailgun is not configured: set MAILGUN_API_KEY and MAILGUN_DOMAIN');
+    console.warn(`[email] ${error.message}. Not sent: "${subject}"`);
+    return { success: false, error };
+  }
 
   try {
-    // Send mail with defined transport object
-    const info = await transporter.sendMail({
-      from: process.env.EMAIL_FROM || '"FlashLearnAI.WitUS.Online" <noreply@witus.online>',
+    const mg = new Mailgun(formData).client({ username: 'api', key });
+    const result = await mg.messages.create(domain, {
+      from: process.env.EMAIL_FROM || DEFAULT_FROM,
       to,
       subject,
       html,
     });
-
-    console.log('Email sent successfully to', to);
-    console.log('Message ID:', info.messageId);
-    
-    // Log preview URL for development (using Ethereal)
-    if (!process.env.EMAIL_SERVER_HOST) {
-      console.log('Preview URL:', nodemailer.getTestMessageUrl(info));
-    }
-    
-    return { success: true, messageId: info.messageId };
+    return { success: true, messageId: result.id };
   } catch (error) {
-    console.error('Error sending email:', error);
+    console.error('[email] Mailgun send failed:', error);
     return { success: false, error };
   }
 }
