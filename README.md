@@ -34,7 +34,7 @@ AI-powered flashcard platform with spaced repetition, versus mode, and offline-f
 - **Database:** MongoDB Atlas, Mongoose
 - **Auth:** NextAuth.js with JWT sessions
 - **Payments:** Stripe (subscriptions + metered billing)
-- **Email:** Mailgun, Resend
+- **Email:** Mailgun
 - **AI:** Switchable provider layer ([`lib/ai/`](./lib/ai/)) via the Vercel AI SDK. `LLM_PROVIDER` selects the text backend: Cerebras (default), OpenRouter, Mistral, Together, or Google Gemini. Image generation uses a vision provider (default Mistral `mistral-small`); audio stays on Gemini.
 - **Offline:** PowerSync (SQLite via wa-sqlite) as a local read cache, IndexedDB for study results and the upload queue
 - **Rate Limiting:** Upstash Redis

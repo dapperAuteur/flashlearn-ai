@@ -30,7 +30,7 @@ FlashLearn AI is a full-featured, AI-powered flashcard platform for students, te
 - **AI:** Vercel AI SDK with a switchable provider layer (`lib/ai/`): Cerebras (default), OpenRouter, Mistral, Together (OpenAI-compatible), and Google Gemini. Structured output via `generateObject` + Zod.
 - **Auth:** NextAuth.js v4 (credentials + email code)
 - **Payments:** Stripe (subscriptions + metered API billing)
-- **Email:** Mailgun / Nodemailer / Resend
+- **Email:** Mailgun
 - **Media:** Cloudinary (image hosting)
 - **Analytics:** Vercel Analytics, Chart.js
 - **Background Jobs:** Upstash QStash (delayed delivery + webhook retries)
