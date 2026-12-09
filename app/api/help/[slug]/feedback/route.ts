@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { z } from 'zod';
@@ -7,6 +8,7 @@ import { getClientIp } from '@/lib/utils/utils';
 import { getRateLimiter } from '@/lib/ratelimit/ratelimit';
 import { mirrorHelpFeedbackToInbox } from '@/lib/feedback/helpArticleFeedback';
 import { HelpArticle } from '@/models/HelpArticle';
+import { HelpArticleComment, HELP_COMMENT_MAX } from '@/models/HelpArticleComment';
 import { Logger, LogContext } from '@/lib/logging/logger';
 
 /**
@@ -26,7 +28,7 @@ import { Logger, LogContext } from '@/lib/logging/logger';
  * ticket and a hundred of them would bury the ones that say something.
  */
 
-const MAX_COMMENT = 2000;
+const MAX_COMMENT = HELP_COMMENT_MAX;
 
 const feedbackSchema = z.object({
   helpful: z.boolean(),
@@ -93,10 +95,21 @@ export async function POST(
       // name and address travel so Triage can reply; when it does not, the
       // comment still goes, anonymously, rather than being dropped.
       const session = await getServerSession(authOptions);
+      // Saved first, so FlashLearn keeps a copy whatever the Inbox answers.
+      // Before 2026-12-09 the Inbox was the only copy, and a refusal lost the
+      // comment (witus plan 46). The row holds no email or name.
+      const userId = session?.user?.id;
+      const saved = await HelpArticleComment.create({
+        articleSlug: article.slug,
+        articleTitle: article.title,
+        comment,
+        ...(userId && mongoose.isValidObjectId(userId) ? { userId } : {}),
+      });
       mirrorHelpFeedbackToInbox({
         slug: article.slug,
         title: article.title,
         comment,
+        commentId: String(saved._id),
         submitterEmail: session?.user?.email ?? null,
         submitterName: session?.user?.name ?? null,
       });

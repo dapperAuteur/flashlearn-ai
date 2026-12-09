@@ -3,8 +3,9 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth/auth';
 import dbConnect from '@/lib/db/dbConnect';
 import { HelpArticle } from '@/models/HelpArticle';
+import { heldHelpComments } from '@/lib/feedback/heldHelpComments';
 
-// GET - List all help articles (including unpublished)
+// GET - List all help articles (including unpublished), and the comments the Inbox did not take
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user || session.user.role !== 'Admin') {
@@ -14,11 +15,12 @@ export async function GET() {
   try {
     await dbConnect();
 
-    const articles = await HelpArticle.find()
-      .sort({ category: 1, order: 1 })
-      .lean();
+    const [articles, heldComments] = await Promise.all([
+      HelpArticle.find().sort({ category: 1, order: 1 }).lean(),
+      heldHelpComments(),
+    ]);
 
-    return NextResponse.json({ articles });
+    return NextResponse.json({ articles, heldComments });
   } catch (error) {
     console.error('Error fetching help articles:', error);
     return NextResponse.json({ error: 'Failed to fetch help articles' }, { status: 500 });

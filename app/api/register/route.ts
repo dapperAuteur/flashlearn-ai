@@ -12,10 +12,24 @@ import { sendVerificationEmail } from "@/lib/email/mailgun";
 import { Logger, LogContext } from "@/lib/logging/logger";
 import { fireSignupTrigger } from "@/lib/outbox-trigger";
 
-// Validation schema for user registration
+// Validation schema for user registration.
+// The name is trimmed and held to 1 to 100 characters, the same rule as the
+// profile edit (app/api/user/profile/route.ts). It used to be stored raw, so a
+// two-space name or one over 255 characters reached the WitUS Inbox mirrors,
+// where the second costs every mirror from that user a 400 (witus plan 46).
+// The email gets the Inbox's 255 cap; this app's zod `.email()` is already the
+// Inbox's pattern.
 const userSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters" }),
-  email: z.string().email({ message: "Invalid email address" }),
+  name: z
+    .string()
+    .trim()
+    .min(1, { message: "Name is required" })
+    .max(100, { message: "Name must be 100 characters or less" }),
+  email: z
+    .string()
+    .trim()
+    .email({ message: "Invalid email address" })
+    .max(255, { message: "Email must be 255 characters or less" }),
   username: z.string()
     .min(3, { message: "Username must be at least 3 characters" })
     .max(20, { message: "Username must be at most 20 characters" })

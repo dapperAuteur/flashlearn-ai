@@ -10,8 +10,11 @@ import { useEffect, useState } from 'react';
  * An article nobody has answered is not a problem; an article twenty people
  * called unhelpful is.
  *
- * Comments do not appear here. They go to the Inbox and on to Triage, with the
- * rest of the feedback, so there is one queue to work rather than two.
+ * Comments go to the Inbox and on to Triage, with the rest of the feedback, so
+ * there is one queue to work rather than two. Each comment is also saved here
+ * first (`HelpArticleComment`), and the ones the Inbox did not take (refused,
+ * no answer, not configured) are listed below the table, because for those the
+ * saved row is the only copy (witus plan 46, 2026-12-09).
  */
 
 interface AdminArticle {
@@ -24,8 +27,32 @@ interface AdminArticle {
   helpfulNo?: number;
 }
 
+interface HeldComment {
+  _id: string;
+  articleSlug: string;
+  articleTitle: string;
+  comment: string;
+  inboxStatus: 'pending' | 'refused' | 'failed' | 'not_configured';
+  inboxHttpStatus?: number;
+  createdAt: string;
+}
+
+function heldReason(c: HeldComment): string {
+  switch (c.inboxStatus) {
+    case 'refused':
+      return `The Inbox refused it${c.inboxHttpStatus ? ` (HTTP ${c.inboxHttpStatus})` : ''}.`;
+    case 'failed':
+      return `The Inbox did not answer${c.inboxHttpStatus ? ` (HTTP ${c.inboxHttpStatus})` : ''}.`;
+    case 'not_configured':
+      return 'The Inbox is not configured on this deployment.';
+    default:
+      return 'No answer from the Inbox was recorded.';
+  }
+}
+
 export default function AdminHelpPage() {
   const [articles, setArticles] = useState<AdminArticle[]>([]);
+  const [heldComments, setHeldComments] = useState<HeldComment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -35,7 +62,10 @@ export default function AdminHelpPage() {
         if (!res.ok) throw new Error(String(res.status));
         return res.json();
       })
-      .then((data) => setArticles(data.articles ?? []))
+      .then((data) => {
+        setArticles(data.articles ?? []);
+        setHeldComments(data.heldComments ?? []);
+      })
       .catch(() => setError('Could not load the help articles.'))
       .finally(() => setIsLoading(false));
   }, []);
@@ -53,7 +83,8 @@ export default function AdminHelpPage() {
       <p className="mt-2 text-sm text-gray-700">
         Readers answer &quot;Was this article helpful?&quot; at the foot of every article,
         signed in or not. A No opens an optional comment box, and any comment goes to the
-        Inbox with the rest of your feedback rather than showing up here.
+        Inbox with the rest of your feedback. A comment the Inbox did not take is listed at
+        the foot of this page instead, so it is not lost.
       </p>
 
       {isLoading && <p className="mt-6 text-sm text-gray-700">Loading...</p>}
@@ -132,6 +163,46 @@ export default function AdminHelpPage() {
             </table>
           </div>
         </>
+      )}
+
+      {!isLoading && !error && (
+        <section aria-labelledby="held-comments-heading" className="mt-10">
+          <h2 id="held-comments-heading" className="text-lg font-semibold text-gray-900">
+            Comments the Inbox did not take
+          </h2>
+          {heldComments.length === 0 ? (
+            <p className="mt-2 text-sm text-gray-700">
+              None. Every saved comment reached the Inbox.
+            </p>
+          ) : (
+            <>
+              <p className="mt-2 text-sm text-gray-700">
+                {heldComments.length === 1
+                  ? 'This comment is saved here only.'
+                  : `These ${heldComments.length} comments are saved here only.`}{' '}
+                Read them here, or fix the Inbox settings so new ones arrive there.
+              </p>
+              <ul className="mt-4 space-y-4">
+                {heldComments.map((c) => (
+                  <li key={c._id} className="p-4 bg-white rounded-lg border border-gray-200">
+                    <p className="text-sm text-gray-900">
+                      <a href={`/help/${c.articleSlug}`} className="text-blue-700 underline">
+                        {c.articleTitle}
+                      </a>
+                      <span className="ml-2 text-xs text-gray-600">
+                        {new Date(c.createdAt).toLocaleString()}
+                      </span>
+                    </p>
+                    <p className="mt-2 text-sm text-gray-900 whitespace-pre-wrap break-words">
+                      {c.comment}
+                    </p>
+                    <p className="mt-2 text-xs text-red-700">{heldReason(c)}</p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
       )}
     </div>
   );
