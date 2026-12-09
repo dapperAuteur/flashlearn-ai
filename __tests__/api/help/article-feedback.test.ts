@@ -15,7 +15,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { NextRequest } from 'next/server';
 
 const mirrorHelpFeedbackToInbox = jest.fn();
-let currentSession: { user: { name?: string; email?: string } } | null = null;
+let currentSession: { user: { id?: string; name?: string; email?: string } } | null = null;
 
 jest.mock('next-auth/next', () => ({
   getServerSession: jest.fn(async () => currentSession),
@@ -38,6 +38,7 @@ jest.mock('../../../lib/logging/logger', () => ({
 }));
 
 import { HelpArticle } from '@/models/HelpArticle';
+import { HelpArticleComment } from '@/models/HelpArticleComment';
 import { POST } from '@/app/api/help/[slug]/feedback/route';
 
 let mongod: MongoMemoryServer;
@@ -67,6 +68,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await HelpArticle.deleteMany({});
+  await HelpArticleComment.deleteMany({});
   await HelpArticle.create({
     slug: 'getting-started',
     title: 'Getting Started',
@@ -150,6 +152,35 @@ describe('a comment reaches triage', () => {
     expect(mirrorHelpFeedbackToInbox).toHaveBeenCalledWith(
       expect.objectContaining({ submitterName: 'Ada', submitterEmail: 'ada@example.com' }),
     );
+  });
+
+  it('keeps its own copy of the comment before the Inbox sees it (witus plan 46)', async () => {
+    // Before 2026-12-09 the Inbox held the only copy, so a refusal lost it.
+    const userId = new mongoose.Types.ObjectId().toHexString();
+    currentSession = { user: { id: userId, name: 'Ada', email: 'ada@example.com' } };
+    await post('getting-started', { helpful: false, comment: '  Still stuck.  ' });
+
+    const saved = await HelpArticleComment.find().lean<any[]>();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({
+      articleSlug: 'getting-started',
+      articleTitle: 'Getting Started',
+      comment: 'Still stuck.',
+      inboxStatus: 'pending',
+    });
+    expect(String(saved[0].userId)).toBe(userId);
+    // No email or name on the row: the user record holds those.
+    expect(JSON.stringify(saved[0])).not.toContain('ada@example.com');
+    expect(JSON.stringify(saved[0])).not.toContain('Ada');
+    expect(mirrorHelpFeedbackToInbox).toHaveBeenCalledWith(
+      expect.objectContaining({ commentId: String(saved[0]._id) }),
+    );
+  });
+
+  it('saves nothing for a bare No or a Yes', async () => {
+    await post('getting-started', { helpful: false });
+    await post('getting-started', { helpful: true, comment: 'unsolicited' });
+    expect(await HelpArticleComment.countDocuments()).toBe(0);
   });
 
   it('sends nothing for a bare No, since a thumbs-down is not a ticket', async () => {
