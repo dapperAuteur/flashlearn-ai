@@ -177,6 +177,22 @@ describe('a comment reaches triage', () => {
     );
   });
 
+  it('still sends the comment on when saving it fails', async () => {
+    const create = jest
+      .spyOn(HelpArticleComment, 'create')
+      .mockRejectedValueOnce(new Error('write failed') as never);
+    try {
+      const res = await post('getting-started', { helpful: false, comment: 'Still stuck.' });
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toMatchObject({ recorded: true, commentSent: true });
+      expect(mirrorHelpFeedbackToInbox).toHaveBeenCalledWith(
+        expect.objectContaining({ comment: 'Still stuck.', commentId: null }),
+      );
+    } finally {
+      create.mockRestore();
+    }
+  });
+
   it('saves nothing for a bare No or a Yes', async () => {
     await post('getting-started', { helpful: false });
     await post('getting-started', { helpful: true, comment: 'unsolicited' });

@@ -98,18 +98,32 @@ export async function POST(
       // Saved first, so FlashLearn keeps a copy whatever the Inbox answers.
       // Before 2026-12-09 the Inbox was the only copy, and a refusal lost the
       // comment (witus plan 46). The row holds no email or name.
+      // A failed save still sends the comment on, as before, rather than
+      // costing the reader both copies.
       const userId = session?.user?.id;
-      const saved = await HelpArticleComment.create({
-        articleSlug: article.slug,
-        articleTitle: article.title,
-        comment,
-        ...(userId && mongoose.isValidObjectId(userId) ? { userId } : {}),
-      });
+      let commentId: string | null = null;
+      try {
+        const saved = await HelpArticleComment.create({
+          articleSlug: article.slug,
+          articleTitle: article.title,
+          comment,
+          ...(userId && mongoose.isValidObjectId(userId) ? { userId } : {}),
+        });
+        commentId = String(saved._id);
+      } catch (saveError) {
+        await Logger.error(LogContext.SYSTEM, 'Help comment not saved', {
+          metadata: {
+            form_type: 'flash-help-feedback',
+            article_slug: article.slug,
+            err: saveError instanceof Error ? saveError.name : 'UnknownError',
+          },
+        });
+      }
       mirrorHelpFeedbackToInbox({
         slug: article.slug,
         title: article.title,
         comment,
-        commentId: String(saved._id),
+        commentId,
         submitterEmail: session?.user?.email ?? null,
         submitterName: session?.user?.name ?? null,
       });
