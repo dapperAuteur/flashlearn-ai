@@ -321,7 +321,15 @@ Two key types share the tier table. Choose based on your use case:
   the repo, and are published by the seed button on `/admin/settings`. A fresh environment
   shows an empty help centre until that runs. Readers answer "Was this article helpful?" at
   the foot of each article whether or not they are signed in; counts appear on `/admin/help`
-  and any comment goes to the Inbox with the rest of the feedback.
+  and any comment goes to the Inbox with the rest of the feedback. Each comment is saved first
+  (`HelpArticleComment`, no email or name on the row), the Inbox's answer is recorded on it, and
+  `/admin/help` lists any comment the Inbox did not take (refused, no answer, not configured).
+- **WitUS Inbox sender.** Every submission goes through `toInboxContract`
+  (`lib/inbox-contract.ts`) inside `sendToInbox` before it is signed: name and email trimmed, a
+  blank one left out, the name capped at 255 and the form type at 120, an email the Inbox's zod 4
+  rule would refuse left out, priority `normal` or `high`. The Inbox refuses a whole submission
+  for one bad field (witus plan 46, 2026-12-09). A refusal is logged with source, form type and
+  HTTP status only. Sign-up names are trimmed and held to 1 to 100 characters, as on the profile.
 
 ## License
 
