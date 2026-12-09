@@ -328,8 +328,9 @@ Two key types share the tier table. Choose based on your use case:
   (`lib/inbox-contract.ts`) inside `sendToInbox` before it is signed: name and email trimmed, a
   blank one left out, the name capped at 255 and the form type at 120, an email the Inbox's zod 4
   rule would refuse left out, priority `normal` or `high`. The Inbox refuses a whole submission
-  for one bad field (witus plan 46, 2026-12-09). A refusal is logged with source, form type and
-  HTTP status only. Sign-up names are trimmed and held to 1 to 100 characters, as on the profile.
+  for one bad field (witus plan 46, 2026-12-09). A refusal is logged with source, form type,
+  HTTP status and a record id (article slug, conversation or comment id), never the reader's
+  email or name. Sign-up names are trimmed and held to 1 to 100 characters, as on the profile.
 
 ## License
 
