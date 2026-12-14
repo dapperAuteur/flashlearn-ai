@@ -7,6 +7,7 @@ import HelpArticleFeedback from '@/components/help/HelpArticleFeedback';
 import dbConnect from '@/lib/db/dbConnect';
 import { HelpArticle, IHelpArticle } from '@/models/HelpArticle';
 import { BASE_URL } from '@/lib/structured-data';
+import { renderHelpMarkdown } from '@/lib/help/renderMarkdown';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -59,6 +60,10 @@ export default async function HelpArticlePage({ params }: Props) {
   }).lean()) as (IHelpArticle & { _id: string }) | null;
 
   if (!article) notFound();
+
+  // Bodies are stored as Markdown. Render and sanitize on the server; the raw string
+  // used to go straight into dangerouslySetInnerHTML.
+  const contentHtml = await renderHelpMarkdown(article.content, article.title);
 
   // Fetch related articles (same category, different slug)
   const relatedArticles = (await HelpArticle.find({
@@ -124,7 +129,7 @@ export default async function HelpArticlePage({ params }: Props) {
                   prose-code:bg-gray-100 prose-code:rounded prose-code:px-1
                   prose-pre:bg-gray-900 prose-pre:text-gray-100
                   prose-img:rounded-lg"
-                dangerouslySetInnerHTML={{ __html: article.content }}
+                dangerouslySetInnerHTML={{ __html: contentHtml }}
               />
 
               {/* Tags */}
