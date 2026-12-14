@@ -3,8 +3,8 @@ import { z } from 'zod';
 // Re-create the schema shape used in app/api/register/route.ts so we can validate
 // the age-gate contract without booting the entire route handler.
 const registerSchema = z.object({
-  name: z.string().min(2),
-  email: z.string().email(),
+  name: z.string().trim().min(1).max(100),
+  email: z.string().trim().email().max(255),
   password: z.string().min(10),
   ageAttested: z.literal(true, {
     errorMap: () => ({ message: 'You must confirm you are 13 or older to create an account.' }),

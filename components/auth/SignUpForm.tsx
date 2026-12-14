@@ -13,14 +13,23 @@ import { Logger, LogContext } from "@/lib/logging/client-logger";
 import { Eye, EyeOff } from "lucide-react";
 
 const signUpSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
+  // Same rule as /api/register and the profile edit: trimmed, 1 to 100.
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(100, "Name must be 100 characters or less"),
   username: z.string()
     .min(3, "Username must be at least 3 characters")
     .max(20, "Username must be at most 20 characters")
     .regex(/^[a-z0-9_-]+$/, "Only lowercase letters, numbers, underscores, and hyphens")
     .optional()
     .or(z.literal("")),
-  email: z.string().email("Invalid email address"),
+  email: z
+    .string()
+    .trim()
+    .email("Invalid email address")
+    .max(255, "Email must be 255 characters or less"),
   password: z
     .string()
     .min(10, "Password must be at least 10 characters")

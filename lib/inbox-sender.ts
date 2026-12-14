@@ -1,19 +1,25 @@
 /**
  * Reference sender for the WitUS Inbox signed-webhook contract.
  *
- * Copied verbatim from `claude/witus-inbox/examples/sender.ts`. Call
+ * Copied from `claude/witus-inbox/examples/sender.ts`, plus one step: every
+ * submission goes through `toInboxContract` (`lib/inbox-contract.ts`) before it
+ * is signed, so a blank or whitespace-only name, an over-long name, or an email
+ * the Inbox's schema refuses is trimmed, capped or left out instead of costing
+ * the whole submission a 400 (witus plan 46, 2026-12-09). Call
  * `sendToInbox(...)` AFTER the user-facing response is sent (fire-and-forget);
  * never block the user on it.
  *
  * Three rules for callers:
  *   1. Sign the exact bytes you send (don't re-serialize between hash and POST).
  *   2. Don't block the user-facing response on this.
- *   3. Log at most `source`, `form_type`, and HTTP status — never body/secret/signature.
+ *   3. Log at most `source`, `form_type`, and HTTP status: never body/secret/signature,
+ *      never the submitter's email or name.
  *
  * This is the INBOX sender (inbound user submissions → BAM's triage queue),
  * separate from `lib/sender-outbox.ts` (outbound social posts).
  */
 import { createHmac } from 'node:crypto';
+import { toInboxContract } from '@/lib/inbox-contract';
 
 export interface InboxSubmission {
   form_type: string;
@@ -41,7 +47,7 @@ export interface SendResult {
 }
 
 export async function sendToInbox(args: SendArgs): Promise<SendResult> {
-  const rawBody = JSON.stringify(args.submission);
+  const rawBody = JSON.stringify(toInboxContract(args.submission));
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const signature = createHmac('sha256', args.hmacSecret)
     .update(`${timestamp}.${rawBody}`)

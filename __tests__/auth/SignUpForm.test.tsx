@@ -71,7 +71,8 @@ describe('SignUpForm', () => {
     fireEvent.click(screen.getByRole('button', { name: /sign up/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/name must be at least 2 characters/i)).toBeInTheDocument();
+      // Trimmed, 1 to 100 characters, the same rule as /api/register and the profile edit.
+      expect(screen.getByText(/name is required/i)).toBeInTheDocument();
       expect(screen.getByText(/invalid email address/i)).toBeInTheDocument();
       expect(screen.getByText(/password must be at least 10 characters/i)).toBeInTheDocument();
     });

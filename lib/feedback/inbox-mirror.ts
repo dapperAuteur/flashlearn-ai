@@ -70,11 +70,15 @@ export function mirrorFeedbackToInbox(args: MirrorArgs): void {
         inboxUrl,
         sourceSlug,
         hmacSecret,
+        // `sendToInbox` trims these and leaves out a blank or unacceptable one
+        // (`lib/inbox-contract.ts`). The name comes from the user record, which
+        // registration stored untrimmed and uncapped before 2026-12-09, so a
+        // two-space name or a 300-character one can still be there.
         submission: {
           form_type: formType,
           priority: args.type === 'bug' ? 'high' : 'normal',
-          ...(args.submitterEmail ? { submitter_email: args.submitterEmail } : {}),
-          ...(args.submitterName ? { submitter_name: args.submitterName } : {}),
+          submitter_email: args.submitterEmail ?? undefined,
+          submitter_name: args.submitterName ?? undefined,
           payload: {
             kind: args.kind ?? 'new',
             type: args.type,
