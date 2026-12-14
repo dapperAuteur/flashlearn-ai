@@ -11,8 +11,6 @@
  * production; update mode is the way corrected text gets there.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import fs from 'fs';
-import path from 'path';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { NextRequest } from 'next/server';
@@ -28,6 +26,7 @@ jest.mock('../../../lib/db/mongodb', () => ({ __esModule: true, default: Promise
 
 import { HelpArticle } from '@/models/HelpArticle';
 import { POST } from '@/app/api/admin/help/seed/route';
+import { PLAN_PRICES, planPriceLabel, type PaidPlanId } from '@/lib/pricing/plans';
 
 let mongod: MongoMemoryServer;
 
@@ -43,12 +42,11 @@ const seed = (body?: unknown) =>
 
 const article = (slug: string) => HelpArticle.findOne({ slug }).lean<any>();
 
-/** The plan names and prices the pricing page shows, read from its source. */
+/** The plan names and prices the pricing page shows: it reads them from lib/pricing/plans.ts. */
 function pricingPageTiers(): { name: string; price: string }[] {
-  const source = fs.readFileSync(path.join(process.cwd(), 'app/(public)/pricing/page.tsx'), 'utf8');
-  const tiers = [...source.matchAll(/id: '\w+',\s*name: '([^']+)',\s*price: '(\$[\d.,]+)'/g)].map((m) => ({
-    name: m[1],
-    price: m[2],
+  const tiers = (Object.keys(PLAN_PRICES) as PaidPlanId[]).map((id) => ({
+    name: PLAN_PRICES[id].name,
+    price: planPriceLabel(id),
   }));
   expect(tiers.map((t) => t.name)).toEqual(['Monthly Pro', 'Lifetime Learner', 'Annual Pro']);
   return tiers;
