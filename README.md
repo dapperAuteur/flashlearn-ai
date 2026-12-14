@@ -319,7 +319,10 @@ Two key types share the tier table. Choose based on your use case:
 - [Changelog](https://flashlearnai.witus.online/changelog)
 - [Help Center](https://flashlearnai.witus.online/help). Articles live in the database, not in
   the repo, and are published by the seed button on `/admin/settings`. A fresh environment
-  shows an empty help centre until that runs. Readers answer "Was this article helpful?" at
+  shows an empty help centre until that runs. The seed skips any article already in the
+  database, so a deploy that edits an article's text in the seed changes nothing live until an
+  admin presses **Update Help Articles From Code** on the same page. That rewrites the seeded
+  articles in place (helpful counts kept) and unpublishes retired ones. Readers answer "Was this article helpful?" at
   the foot of each article whether or not they are signed in; counts appear on `/admin/help`
   and any comment goes to the Inbox with the rest of the feedback. Each comment is saved first
   (`HelpArticleComment`, no email or name on the row), the Inbox's answer is recorded on it, and

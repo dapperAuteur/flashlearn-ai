@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "helpSource": "app/api/admin/help/seed/route.ts (seedArticles). The /help pages render from MongoDB (HelpArticle via app/(public)/help/page.tsx), so the seed file is the source of truth in the repo, not the live list. Seeding is additive and never deletes, so production can hold articles the seed no longer names: as of 2026-09-21 https://flashlearnai.witus.online/api/help returns 15 articles and the seed defines 14. The extra one, resolving-sync-conflicts, is listed below and has no file source.",
+  "helpSource": "app/api/admin/help/seed/route.ts (seedArticles). The /help pages render from MongoDB (HelpArticle via app/(public)/help/page.tsx), so the seed file is the source of truth in the repo, not the live list. Seeding is additive and never deletes, so production can hold articles the seed no longer names: as of 2026-09-21 https://flashlearnai.witus.online/api/help returns 15 articles and the seed defines 14. The extra one, resolving-sync-conflicts, is listed below and has no file source. A plain seed skips slugs already in the database; its update mode rewrites them from the seed and unpublishes retired slugs.",
   "articles": [
     {
       "article": "what-is-flashlearnai",
@@ -54,7 +54,7 @@
     },
     {
       "article": "offline-mode",
-      "title": "Studying Offline",
+      "title": "How Offline Sync Works",
       "spec": "e2e/tutorials/offline-indicator.tutorial.ts",
       "kind": "quick-reference",
       "requiresAuth": false,
@@ -70,12 +70,12 @@
       "requiresAuth": false,
       "sideEffects": "none",
       "status": "passes",
-      "notes": "Films the /offline fallback page, which names exactly what is cached. Duplicate title with offline-mode: two published articles are both called 'Studying Offline'."
+      "notes": "Films the /offline fallback page, which names exactly what is cached."
     },
     {
       "article": "resolving-sync-conflicts",
       "title": "Resolving Sync Conflicts",
-      "waiver": "The feature this article documents no longer exists. The conflict screens and badge were removed in August 2026 (app/(public)/roadmap/page.tsx:242-247) because the sync service watched for an HTTP 409 no route ever returned (lib/services/syncService.ts:400). There is no Dashboard → Conflicts route to record. The article is published in the production help database but is not in the seed file, so it has to be deleted by hand."
+      "waiver": "The feature this article documents no longer exists. The conflict screens and badge were removed in August 2026 (app/(public)/roadmap/page.tsx:242-247) because the sync service watched for an HTTP 409 no route ever returned (lib/services/syncService.ts:400). There is no Dashboard → Conflicts route to record. The article is published in the production help database but is not in the seed file, so the seed's update mode (Update Help Articles From Code on /admin/settings) unpublishes it."
     },
     {
       "article": "sharing-your-milestones",
@@ -98,7 +98,7 @@
     },
     {
       "article": "teams-and-classrooms",
-      "title": "Teams & Classrooms",
+      "title": "Study Groups & Classrooms",
       "spec": "e2e/tutorials/study-groups.tutorial.ts",
       "kind": "quick-reference",
       "requiresAuth": true,

@@ -18,8 +18,10 @@ which you deliberately skipped, with the reason:
 2. **Public docs** — `app/(public)/docs/api/**`, the OpenAPI spec, the roadmap page, the changelog.
    Never leave an aspirational ✅ on the roadmap; downgrade it with a one-line reason.
 3. **In-app help** — the seeded articles in `app/api/admin/help/seed/route.ts`. Note that changing a
-   seed does NOT remove an article already published to the help database, so say so in the handoff
-   when an article needs deleting by hand.
+   seed does NOT change an article already published to the help database: a plain seed skips every
+   slug that exists. When a bundle changes help text, the handoff tells BAM to press **Update Help
+   Articles From Code** on `/admin/settings` after the deploy, which rewrites the seeded slugs in
+   place and unpublishes the slugs in the route's `RETIRED_SLUGS` (add a slug there to retire it).
 4. **Tutorials** — `docs/tutorials/`, plus a spec under `e2e/tutorials/` where the flow is worth
    recording as a test.
 5. **A video tutorial script** for any user-visible feature the bundle adds or changes. See below.
