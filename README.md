@@ -324,6 +324,8 @@ Two key types share the tier table. Choose based on your use case:
   and any comment goes to the Inbox with the rest of the feedback. Each comment is saved first
   (`HelpArticleComment`, no email or name on the row), the Inbox's answer is recorded on it, and
   `/admin/help` lists any comment the Inbox did not take (refused, no answer, not configured).
+  Article bodies are Markdown, rendered to sanitized HTML on the server
+  (`lib/help/renderMarkdown.ts`); HTML typed into a body shows as text.
 - **WitUS Inbox sender.** Every submission goes through `toInboxContract`
   (`lib/inbox-contract.ts`) inside `sendToInbox` before it is signed: name and email trimmed, a
   blank one left out, the name capped at 255 and the form type at 120, an email the Inbox's zod 4
