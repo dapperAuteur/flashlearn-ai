@@ -13,12 +13,13 @@ import {
 } from '@heroicons/react/24/outline';
 import ActivePromoBanner from '@/components/ui/ActivePromoBanner';
 import type { ActivePromotion } from '@/lib/promo/promotions';
+import { planPriceLabel } from '@/lib/pricing/plans';
 
 const tiers = [
   {
     id: 'monthly',
     name: 'Monthly Pro',
-    price: '$10.60',
+    price: planPriceLabel('monthly'),
     period: '/month',
     description: 'Everything you need to learn faster',
     icon: RocketLaunchIcon,
@@ -42,7 +43,7 @@ const tiers = [
   {
     id: 'lifetime',
     name: 'Lifetime Learner',
-    price: '$103.29',
+    price: planPriceLabel('lifetime'),
     period: 'one-time',
     description: 'First 100 users. Pay once, learn forever. Processing fees included.',
     icon: StarIcon,
@@ -67,7 +68,7 @@ const tiers = [
   {
     id: 'annual',
     name: 'Annual Pro',
-    price: '$103.29',
+    price: planPriceLabel('annual'),
     period: '/year',
     description: 'Best value vs monthly. All Pro features.',
     icon: StarIcon,
@@ -495,7 +496,7 @@ export default function PricingPage() {
               a: 'Pay once and get access to all Pro features forever. No recurring charges.',
             },
             {
-              q: 'Is the $103.29 lifetime price permanent?',
+              q: `Is the ${planPriceLabel('lifetime')} lifetime price permanent?`,
               a: 'This introductory price is available to the first 100 users. After that, we\'ll offer an annual plan at a similar price point. Want to pay exactly $100? Use Cash App (no processing fees).',
             },
             {
