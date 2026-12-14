@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { defineTutorial, type TutorialStep } from "./tutorial";
 
-// Quick-reference clip for the help article "Teams & Classrooms" (slug teams-and-classrooms,
+// Quick-reference clip for the help article "Study Groups & Classrooms" (slug teams-and-classrooms,
 // category teams). Captions only — no narration audio (witus plans/33 §4 decision 4).
 //
 // Selectors come from app/(dashboard)/team/page.tsx (the "My Study Groups" hub, the "Create Study
