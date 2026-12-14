@@ -1,3 +1,5 @@
+import { planAmount } from '@/lib/pricing/plans';
+
 export const BASE_URL = 'https://flashlearnai.witus.online';
 
 export function organizationSchema() {
@@ -26,23 +28,35 @@ export function softwareApplicationSchema() {
     url: BASE_URL,
     description: 'AI-powered flashcard creation and multiplayer study challenges. Generate flashcards from text, PDFs, YouTube, audio, and images.',
     offers: [
+      // Paid prices come from lib/pricing/plans.ts, the same source as the pricing
+      // page, so search results cannot show a price the page does not.
       {
         '@type': 'Offer',
+        name: 'Free',
         price: '0',
         priceCurrency: 'USD',
-        description: 'Free tier with 3 AI-generated sets per month',
+        description: 'Free account with 3 AI-generated sets per 30 days',
       },
       {
         '@type': 'Offer',
-        price: '10.00',
+        name: 'Monthly Pro',
+        price: planAmount('monthly'),
         priceCurrency: 'USD',
-        description: 'Monthly Pro with unlimited AI generation',
+        description: 'Monthly Pro subscription, billed monthly',
       },
       {
         '@type': 'Offer',
-        price: '100.00',
+        name: 'Annual Pro',
+        price: planAmount('annual'),
         priceCurrency: 'USD',
-        description: 'Lifetime Learner — one-time payment',
+        description: 'Annual Pro subscription, billed yearly',
+      },
+      {
+        '@type': 'Offer',
+        name: 'Lifetime Learner',
+        price: planAmount('lifetime'),
+        priceCurrency: 'USD',
+        description: 'Lifetime Learner, a one-time payment for the first 100 users',
       },
     ],
     provider: {
