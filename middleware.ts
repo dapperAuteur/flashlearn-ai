@@ -4,6 +4,7 @@ import { getToken } from 'next-auth/jwt';
 import { edgeLogger, EdgeLogContext } from '@/lib/logging/edge-logger';
 import { isReconProbe } from '@/lib/security/reconProbes';
 import { isPublicPath as isPublicPathFor } from '@/lib/auth/publicPaths';
+import { isAppRoute } from '@/lib/auth/appRoutes';
 import { checkReconProbeRateLimit } from '@/lib/ratelimit/reconProbeLimit';
 import {
   HOME_AB_COOKIE,
@@ -95,6 +96,16 @@ export async function middleware(request: NextRequest) {
   // exact or segment-prefix; '/' is the root only (it used to make every path
   // public).
   const isPublicPath = isPublicPathFor(pathname);
+
+  // --- Paths no page answers ---
+  // A mistyped URL gets the not-found page (404) whoever asks, signed in or not.
+  // Without this, every path outside the public list counted as protected, so a
+  // signed-out visitor who mistyped a URL was sent to sign in, and an unverified one
+  // was told to verify their email. The list of real pages is in
+  // lib/auth/appRoutes.ts; /admin and /teacher are gated above whatever the path.
+  if (!isPublicPath && !isAppRoute(pathname)) {
+    return NextResponse.next();
+  }
 
   // --- Email Verification Check ---
   const authPaths = ['/auth/', '/api/auth/'];
