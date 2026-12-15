@@ -10,6 +10,7 @@ import { getRateLimiter } from '@/lib/ratelimit/ratelimit';
 import { generateChallengeCode } from '@/lib/utils/challengeCode';
 import { createShortLink, toSwitchySlug } from '@/lib/switchy';
 import { fireOutboxDrafts } from '@/lib/outbox-trigger';
+import { hasFullAccess } from '@/lib/utils/subscription';
 
 const MAX_PARTICIPANTS: Record<string, number> = {
   direct: 10,
@@ -20,9 +21,16 @@ const MAX_PARTICIPANTS: Record<string, number> = {
 const FREE_DAILY_LIMIT = 3;
 const FREE_MAX_PARTICIPANTS = 5;
 
+// Every paid tier (Monthly Pro, Annual Pro, Lifetime Learner) and admins get the paid
+// Versus limits. This used to compare against 'Lifetime Learner' only, so Monthly Pro
+// and Annual Pro subscribers were held to the free caps the pricing page says they
+// pay to lift (plans/bugs/2026-12-14-versus-counts-only-lifetime-as-paid.md).
 async function isUserPaid(userId: string): Promise<boolean> {
-  const user = await User.findById(userId).select('subscriptionTier');
-  return user?.subscriptionTier === 'Lifetime Learner';
+  const user = await User.findById(userId).select('role subscriptionTier').lean<{
+    role?: string;
+    subscriptionTier?: string;
+  }>();
+  return hasFullAccess(user?.role, user?.subscriptionTier);
 }
 
 // POST - Create a new challenge

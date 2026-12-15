@@ -2,8 +2,8 @@ import { expect } from "@playwright/test";
 import { defineTutorial } from "./tutorial";
 import { warmStart } from "./_helpers";
 
-// Quick-reference clip for the help article "Studying Offline" (slug offline-mode, category
-// offline — note a second published article, studying-offline, carries the same title).
+// Quick-reference clip for the help article "How Offline Sync Works" (slug offline-mode, category
+// offline). It used to share the title "Studying Offline" with studying-offline; retitled 2026-12-14.
 // Captions only — no narration audio (witus plans/33 §4 decision 4).
 //
 // Selectors come from components/ui/OfflineIndicator.tsx, mounted app-wide in app/ClientRoot.tsx

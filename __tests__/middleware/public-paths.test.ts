@@ -101,20 +101,20 @@ const PROTECTED = [
   '/versus/results/abc123',
   '/versus/join/ABC123',
   '/versus/leaderboard',
-  // Segment-prefix, not string-prefix: a public entry must not leak to a
-  // sibling that merely starts with the same letters.
-  '/blogroll',
-  '/studyplan',
-  '/username',
-  '/versus/boards-admin',
 ];
+
+// Segment-prefix, not string-prefix: a public entry must not leak to a sibling
+// that merely starts with the same letters. No page answers these, so the
+// middleware lets them through to the 404 page (app-routes.test.ts) rather than
+// to sign-in; what matters here is that none of them counts as public.
+const PUBLIC_LOOKALIKES = ['/blogroll', '/studyplan', '/username', '/versus/boards-admin'];
 
 describe('isPublicPath', () => {
   it.each(PUBLIC)('%s is public', (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
 
-  it.each(PROTECTED)('%s is protected', (path) => {
+  it.each([...PROTECTED, ...PUBLIC_LOOKALIKES])('%s is not public', (path) => {
     expect(isPublicPath(path)).toBe(false);
   });
 

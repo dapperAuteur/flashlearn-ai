@@ -76,6 +76,7 @@ export default function AdminSettingsPage() {
   const [editValues, setEditValues] = useState<Record<string, string>>({});
 
   const [seedingHelp, setSeedingHelp] = useState(false);
+  const [updatingHelp, setUpdatingHelp] = useState(false);
   const [seedResult, setSeedResult] = useState<string | null>(null);
   const [audioFlag, setAudioFlag] = useState(false);
   const [audioFlagSaving, setAudioFlagSaving] = useState(false);
@@ -280,6 +281,38 @@ export default function AdminSettingsPage() {
           </button>
           <p className="text-xs text-gray-500">
             Populate the help center with default articles. Safe to run multiple times (skips existing).
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mt-3">
+          <button
+            onClick={async () => {
+              setUpdatingHelp(true);
+              setSeedResult(null);
+              try {
+                const res = await fetch("/api/admin/help/seed", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ refresh: true }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Update failed");
+                setSeedResult(
+                  `${data.created} created, ${data.updated} updated, ${data.skipped} unchanged, ${data.retired} retired articles unpublished`,
+                );
+              } catch (err) {
+                setSeedResult(`Error: ${(err as Error).message}`);
+              } finally {
+                setUpdatingHelp(false);
+              }
+            }}
+            disabled={updatingHelp || seedingHelp}
+            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {updatingHelp ? "Updating..." : "Update Help Articles From Code"}
+          </button>
+          <p className="text-xs text-gray-500">
+            Rewrites the text of every default article already in the database to match the code, and
+            unpublishes retired ones. Keeps helpful counts. Use it after a deploy that changes help text.
           </p>
         </div>
         {seedResult && (

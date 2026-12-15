@@ -17,6 +17,33 @@ const esmPackages = [
   'jose',
   '@vercel/analytics',
   'geist',
+  // remark, remark-gfm and remark-html (the help, blog and press Markdown renderer) and
+  // the unified packages under them are all ESM-only. Entries are regex fragments.
+  'remark[^/]*',
+  'unified',
+  'mdast-util-[^/]*',
+  'micromark[^/]*',
+  'unist-util-[^/]*',
+  'hast-util-[^/]*',
+  'vfile[^/]*',
+  'character-entities[^/]*',
+  'bail',
+  'trough',
+  'devlop',
+  'ccount',
+  'is-plain-obj',
+  'zwitch',
+  'longest-streak',
+  'markdown-table',
+  'trim-lines',
+  'html-void-elements',
+  'property-information',
+  'stringify-entities',
+  'comma-separated-tokens',
+  'space-separated-tokens',
+  'decode-named-character-reference',
+  'escape-string-regexp',
+  '@ungap/structured-clone',
 ];
 
 const customJestConfig = {

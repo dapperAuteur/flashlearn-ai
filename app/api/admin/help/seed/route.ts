@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth/auth';
 import dbConnect from '@/lib/db/dbConnect';
@@ -21,10 +21,10 @@ FlashLearnAI is an AI-powered flashcard platform that helps you study smarter. G
 
 - **AI Generation**: Create flashcards from text topics, PDFs, YouTube videos, audio, and images
 - **Spaced Repetition**: SM-2 algorithm schedules reviews at the optimal time
-- **Multiple Study Modes**: Classic flip cards, multiple choice, and type-your-answer
+- **Two Study Modes**: Classic flip cards and multiple choice
 - **Versus Mode**: Challenge friends to flashcard battles with composite scoring
-- **Offline Support**: Study without internet; data syncs when you reconnect
-- **Teams & Classrooms**: Study groups with shared sets and leaderboards
+- **Offline Study**: Study your own sets without internet; your results upload when you reconnect
+- **Study Groups & Classrooms**: Study groups with shared sets and leaderboards, and classrooms for teachers
 - **Public API**: Build your own apps with our developer API
 
 ## Getting Started
@@ -79,8 +79,9 @@ every time you sign in.
 
 ## Adding a set
 
-- On **Explore**, every card has an **Add to library** button next to **Study Now**.
-- On a set's own page, the same button sits under the title.
+- On **Explore**, when you are signed in, every card has an **Add to library** button next to
+  **Study Now**. Signed out, the cards show **Study Now** only.
+- On a set's own page, the same button sits beside **Study This Set** when you are signed in.
 - Anything **you** create is added for you when you save it, so your own work is always there.
 
 Once a set is on your shelf the button reads **In your library**. Click it again to remove it.
@@ -114,27 +115,33 @@ catalogue.`,
     slug: 'study-modes-explained',
     title: 'Study Modes Explained',
     category: 'study-modes',
-    excerpt: 'Understand the three study modes: Classic (Easy), Multiple Choice (Medium), and Type Your Answer (Hard).',
+    excerpt: 'Understand the two study modes, Classic and Multiple Choice, and how confidence ratings and spaced repetition fit in.',
     order: 1,
     tags: ['study', 'modes', 'spaced-repetition'],
     content: `# Study Modes Explained
 
-FlashLearnAI offers three study modes with increasing difficulty:
+When you start a study session, you pick one of two study modes: **Classic** or **Multiple Choice**.
 
-## Classic Mode (Easy)
-Flip cards and self-report whether you got it right. Best for initial learning and quick review.
+## Classic
+Flip cards and grade yourself. You see the front, recall the answer, flip the card, and say whether
+you got it right. Best for first learning and quick review.
 
-## Multiple Choice Mode (Medium)
-Select the correct answer from four options. The wrong answers are pulled from other cards in the same set.
+## Multiple Choice
+Pick the right answer from a short list. If the set's author wrote answer choices for a card, you
+see those. Otherwise the wrong answers are written by AI while you are online. Offline, or when the
+AI does not answer, they are taken from other cards in the same set.
 
-## Type Your Answer Mode (Hard)
-Type your answer freely. AI evaluates your response, handling typos and synonyms intelligently.
+Multiple Choice is not available for math fact sets, which ask you to remember the answer rather
+than pick it from a list. On those sets the button reads **Not available** and you study in Classic.
 
 ## Confidence Rating
-Before each card, rate your confidence (1-5). This helps calibrate your spaced repetition schedule and contributes to your Versus composite score.
+For each card you rate how sure you are, from 1 (Guessing) to 5 (Very confident). In Classic you
+rate before the card flips. Your ratings are saved with your answers and count toward your Versus
+composite score.
 
 ## Spaced Repetition
-All modes use the SM-2 algorithm to schedule reviews. Cards you struggle with appear more frequently; cards you know well are spaced out further.`,
+Both modes use the SM-2 algorithm to schedule reviews. Cards you struggle with appear more often;
+cards you know well are spaced out further.`,
   },
   // ──── Versus ────
   {
@@ -167,35 +174,31 @@ Global and classroom leaderboards track lifetime performance. Players also have 
   // ──── Offline ────
   {
     slug: 'offline-mode',
-    title: 'Studying Offline',
+    title: 'How Offline Sync Works',
     category: 'offline',
-    excerpt: 'FlashLearnAI works without internet. Your progress syncs automatically when you reconnect.',
+    excerpt: 'How your sets reach your device, how your results get back to your account, and what the bar at the bottom of the screen means.',
     order: 1,
     tags: ['offline', 'sync', 'pwa'],
-    content: `# Studying Offline
+    content: `# How Offline Sync Works
 
-FlashLearnAI is built offline-first. Your flashcards and study data are stored locally so you can study anywhere.
+FlashLearnAI keeps a copy of your own sets on your device, so you can study them without a
+connection. For exactly what works offline and what does not, see
+[Studying Offline](/help/studying-offline).
 
-## How It Works
-- Flashcard sets are cached in a local database (PowerSync + SQLite)
-- Study results are saved to IndexedDB immediately
-- When you go back online, everything syncs automatically
+## How your sets reach your device
+While you are signed in and online, your sets are copied into a local database in your browser. The
+copy is refreshed:
+1. When you open the app
+2. When your connection comes back
+3. Every five minutes while you are online
 
-## What Works Offline
-- Viewing and studying your flashcard sets
-- Recording study session results
-- Creating and editing flashcard sets
+## How your results get back
+Answers you give offline are saved on your device straight away. Once you are back online they upload
+on their own, and your spaced review schedule updates then.
 
-## Sync Indicators
-- **Amber bar**: You're offline, progress saved locally
-- **Blue bar**: Syncing items to the server
-- **Green toast**: All synced, your data is up to date
-
-## Automatic Sync
-The app syncs on three triggers:
-1. When you open the app (if online)
-2. When your connection is restored
-3. Every 5 minutes while online`,
+## The bar at the bottom of the screen
+- **Amber**: you are offline, and your progress is being saved on this device.
+- **Blue**: you are back online and your saved results are uploading. It counts how many are done.`,
   },
   {
     slug: 'studying-offline',
@@ -212,7 +215,7 @@ You can study your own sets with no connection. Here is exactly what that covers
 Open the app online at least once while signed in. Your sets are copied to your device then, and refreshed on every app start, whenever you reconnect, and every five minutes.
 
 ## What you can do offline
-- Study any set you own, in any of the three study modes
+- Study any set you own, in either study mode
 - See card images, their descriptions, and videos
 - Answer written multiple-choice questions, with the answer choices the set author wrote
 
@@ -290,28 +293,31 @@ The **/admin/links** dashboard shows:
   // ──── Teams ────
   {
     slug: 'teams-and-classrooms',
-    title: 'Teams & Classrooms',
+    title: 'Study Groups & Classrooms',
     category: 'teams',
-    excerpt: 'Create study teams with join codes, shared sets, team chat, and leaderboards. Teachers can create classrooms.',
+    excerpt: 'Create a study group, share its 6-digit join code, and study together with shared sets, chat, and a leaderboard. Teachers run classrooms from Teach.',
     order: 1,
-    tags: ['teams', 'classrooms', 'collaboration'],
-    content: `# Teams & Classrooms
+    tags: ['teams', 'study-groups', 'classrooms', 'collaboration'],
+    content: `# Study Groups & Classrooms
 
-## Study Teams
-Create a team to study together:
-1. Go to **Teams** → **Create Team**
-2. Share the join code with your group
-3. Team members can share sets, chat, and compete on team leaderboards
+## Study Groups
+A study group is a small group of learners who share sets and study together.
+
+1. Open **My Study Groups** at [/team](/team) and choose **Create Study Group**.
+2. Share the group's 6-digit **Join Code**. A group admin can also invite up to 3 people by email
+   from the group page.
+3. Others join from **My Study Groups** with **Join with Code**.
+
+Each group page has the tabs **Overview**, **Sets**, **Members**, **Leaderboard**, **Activity**, and
+**Chat**. Members share flashcard sets on the **Sets** tab for everyone in the group to study.
 
 ## Teacher Classrooms
-Teachers have additional features:
-- Create classrooms and enroll students
-- Assign flashcard sets as study material
-- Track student progress and analytics
-- Run classroom-wide versus challenges
-
-## Shared Set Libraries
-Teams and classrooms have shared set libraries where members can contribute flashcard sets for everyone to study.`,
+Teachers, tutors, and school admins see **Teach** in the header. It opens the **Teacher Dashboard**,
+where you can:
+- Create classrooms and add students, including students who have no email address
+- Assign flashcard sets to your students
+- Open a student's progress from the classroom roster
+- Run versus challenges for a whole classroom`,
   },
   {
     slug: 'managed-student-accounts',
@@ -515,65 +521,125 @@ for a student, that work is on their page and not on yours.`,
     slug: 'managing-your-account',
     title: 'Managing Your Account',
     category: 'account',
-    excerpt: 'Update your profile, change your password, manage privacy settings, and customize your username.',
+    excerpt: 'Change your picture, name, username, email, and password on Your Profile. Reminders, milestone sharing, and account deletion are in Settings.',
     order: 1,
     tags: ['account', 'profile', 'settings'],
     content: `# Managing Your Account
 
-## Profile
-- Set a custom username (displayed on leaderboards)
-- Upload a profile picture
-- Write a bio and add study interests
-- Control privacy: public or followers-only activity feed
+Your account is managed from two pages, both in the menu behind your picture or initial at the top
+right: **Your Profile** and **Settings**.
+
+## Your Profile
+- Upload or remove a profile picture
+- Change your full name
+- Set a username. It is shown on leaderboards and is the address of your public profile.
+- Change your email address: enter the new address and your password, then confirm from the email
+  sent to the new address
+- Change your password (at least 12 characters)
+- See your subscription plan and the date you joined
 
 ## Settings
-- Change your email or password
-- Manage notification preferences
-- View your subscription status
-- Export your data
+- **Notifications**: turn on a daily study reminder and choose its time
+- **Sharing your milestones**: off unless you turn it on. See
+  [Sharing Your Milestones](/help/sharing-your-milestones).
+- **Danger Zone**: delete your account. Your public sets are hidden right away and your data is held
+  for 30 days. Sign back in within those 30 days and everything comes back; after that the erasure
+  is permanent.
+
+## Your Subscription
+Your plan is shown on **Your Profile**. Upgrades and billing happen on the [Pricing](/pricing) page.
+See [Subscription Plans](/help/subscription-plans).
 
 ## Public Profile
-Your profile is visible at **/u/your-username**. It shows your achievements, study stats, and public activity feed.`,
+Once you have a username, your public profile is at **/u/your-username**. It shows your public sets,
+achievements, versus challenges, followers, and recent activity. There is no setting to hide it.`,
   },
   // ──── Billing ────
   {
     slug: 'subscription-plans',
     title: 'Subscription Plans',
     category: 'billing',
-    excerpt: 'FlashLearnAI offers Free, Pro ($10/month), and Lifetime ($100 one-time) subscription tiers.',
+    excerpt: 'A Free account, Monthly Pro at $10.60 a month, and Lifetime Learner at $103.29 once for the first 100 users, replaced by Annual Pro at $103.29 a year after that.',
     order: 1,
     tags: ['billing', 'subscription', 'pricing'],
     content: `# Subscription Plans
 
-## Free Tier
-- Create unlimited flashcard sets
-- Study with all three modes
-- Spaced repetition scheduling
-- Versus mode challenges
+Prices are in US dollars and are the ones on the [Pricing](/pricing) page, which also lists
+everything each plan includes.
 
-## Pro ($10/month)
-Everything in Free, plus:
-- Extended challenge expiry (72 hours vs 24)
-- Priority support
-- Higher API rate limits
+## Free Account
+No credit card required.
+- 3 AI-generated sets per 30 days
+- Unlimited CSV imports
+- Join versus challenges
+- Basic progress tracking
 
-## Lifetime Learner ($100 one-time)
-Everything in Pro, forever. One payment, no recurring charges.
+## Monthly Pro: $10.60 a month
+- 5 AI-generated sets per 30 days
+- Cancel anytime from the billing portal. You keep access until the end of the billing period.
 
-## Managing Your Subscription
-Go to **Settings** → **Subscription** to:
-- Upgrade or downgrade your plan
-- Apply promo codes
-- Access the Stripe billing portal
-- Cancel your subscription`,
+## Lifetime Learner: $103.29 once
+For the first 100 users. Pay once, processing fees included, and keep Pro for good.
+- 10 AI-generated sets per 30 days
+- To pay exactly $100 instead, the Pricing page has a **Lifetime via Cash App** option with no
+  processing fee.
+
+## Annual Pro: $103.29 a year
+Takes Lifetime Learner's place once the first 100 spots are gone. The Pricing page shows whichever
+of the two is open.
+- 10 AI-generated sets per 30 days
+
+## How the AI limit counts
+Every AI generation counts as one set against your 30-day limit, whether it starts from a topic, a
+PDF, a video, audio, or an image, and whether or not you add instructions. CSV imports never count.
+
+## Managing your subscription
+- Your current plan is shown on **Your Profile** under **Subscription plan**.
+- To upgrade, choose a plan on the [Pricing](/pricing) page. Promo codes are entered at checkout.
+- On a paid plan, the Pricing page shows **Manage your subscription & billing**, which opens the
+  billing portal, where a monthly plan is canceled.`,
   },
 ];
 
-// POST - Seed help articles (admin only, idempotent)
-export async function POST() {
+/**
+ * Slugs that were published once and now describe something the app does not do.
+ * Update mode unpublishes them. It does not delete them, so their helpful counts and
+ * saved comments survive and an admin can republish one by hand.
+ *
+ * - resolving-sync-conflicts: documents the conflict screens and badge removed in
+ *   August 2026 (see the roadmap page). It was never in this file; it exists only in
+ *   the production database.
+ */
+const RETIRED_SLUGS = ['resolving-sync-conflicts'];
+
+// The fields of a seeded article that update mode rewrites. Publish state, helpful
+// counts and the row's _id are left alone.
+const TEXT_FIELDS = ['title', 'category', 'excerpt', 'order', 'tags', 'content'] as const;
+
+/**
+ * POST - Seed help articles (admin only, safe to run more than once).
+ *
+ * Plain seed (no body, the "Seed Help Articles" button): creates any article whose
+ * slug is not in the database and skips every slug that is, so it never duplicates
+ * a row and never overwrites one. Editing an article above therefore changes nothing
+ * in a database that already has it.
+ *
+ * Update mode (body {"refresh": true}, the "Update Help Articles From Code" button):
+ * also rewrites the text fields of every seeded slug already in the database to match
+ * this file, and unpublishes RETIRED_SLUGS.
+ */
+export async function POST(request: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user || session.user.role !== 'Admin') {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+  }
+
+  let refresh = false;
+  try {
+    const body = await request.json();
+    refresh = body?.refresh === true;
+  } catch {
+    // No body: a plain seed.
   }
 
   try {
@@ -581,21 +647,45 @@ export async function POST() {
 
     let created = 0;
     let skipped = 0;
+    let updated = 0;
+    let retired = 0;
 
     for (const article of seedArticles) {
-      const existing = await HelpArticle.findOne({ slug: article.slug }).lean();
-      if (existing) {
+      const existing = (await HelpArticle.findOne({ slug: article.slug }).lean()) as Record<string, unknown> | null;
+      if (!existing) {
+        await HelpArticle.create({ ...article, isPublished: true });
+        created++;
+        continue;
+      }
+      const changed = TEXT_FIELDS.some(
+        (field) => JSON.stringify(existing[field]) !== JSON.stringify(article[field]),
+      );
+      if (!refresh || !changed) {
         skipped++;
         continue;
       }
-      await HelpArticle.create({ ...article, isPublished: true });
-      created++;
+      const text = Object.fromEntries(TEXT_FIELDS.map((field) => [field, article[field]]));
+      await HelpArticle.updateOne({ slug: article.slug }, { $set: text });
+      updated++;
+    }
+
+    if (refresh) {
+      const result = await HelpArticle.updateMany(
+        { slug: { $in: RETIRED_SLUGS }, isPublished: true },
+        { $set: { isPublished: false } },
+      );
+      retired = result.modifiedCount;
     }
 
     return NextResponse.json({
-      message: `Seeded ${created} articles, skipped ${skipped} existing`,
+      message: refresh
+        ? `Created ${created}, updated ${updated}, unchanged ${skipped}, unpublished ${retired} retired`
+        : `Seeded ${created} articles, skipped ${skipped} existing`,
+      refresh,
       created,
       skipped,
+      updated,
+      retired,
       total: seedArticles.length,
     });
   } catch (error) {
