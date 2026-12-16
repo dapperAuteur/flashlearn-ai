@@ -322,7 +322,10 @@ Two key types share the tier table. Choose based on your use case:
   shows an empty help centre until that runs. The seed skips any article already in the
   database, so a deploy that edits an article's text in the seed changes nothing live until an
   admin presses **Update Help Articles From Code** on the same page. That rewrites the seeded
-  articles in place (helpful counts kept) and unpublishes retired ones. Readers answer "Was this article helpful?" at
+  articles in place (helpful counts kept) and unpublishes retired ones and any published article
+  the seed does not list, naming them in the result, so `/help` lists exactly the articles in the
+  code. The `/help` index is prerendered at build time; the seed buttons and the admin help editor
+  refresh it after each write. Readers answer "Was this article helpful?" at
   the foot of each article whether or not they are signed in; counts appear on `/admin/help`
   and any comment goes to the Inbox with the rest of the feedback. Each comment is saved first
   (`HelpArticleComment`, no email or name on the row), the Inbox's answer is recorded on it, and

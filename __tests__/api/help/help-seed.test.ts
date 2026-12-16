@@ -23,6 +23,8 @@ jest.mock('next-auth/next', () => ({
 jest.mock('../../../lib/auth/auth', () => ({ authOptions: {} }));
 jest.mock('../../../lib/db/dbConnect', () => ({ __esModule: true, default: jest.fn(async () => undefined) }));
 jest.mock('../../../lib/db/mongodb', () => ({ __esModule: true, default: Promise.resolve({}) }));
+jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
+import { revalidatePath } from 'next/cache';
 
 import { HelpArticle } from '@/models/HelpArticle';
 import { POST } from '@/app/api/admin/help/seed/route';
@@ -65,6 +67,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await HelpArticle.deleteMany({});
   currentSession = { user: { id: 'admin-1', role: 'Admin' } };
+  (revalidatePath as jest.Mock).mockClear();
 });
 
 describe('seeded article text matches the app', () => {
@@ -137,6 +140,14 @@ describe('plain seed', () => {
     expect(await HelpArticle.countDocuments({ slug: 'subscription-plans' })).toBe(1);
     expect((await article('subscription-plans')).content).toBe('old text');
   });
+
+  it('drops the prerendered /help index when it creates articles, and not when it creates none', async () => {
+    await seed();
+    expect(revalidatePath).toHaveBeenCalledWith('/help');
+    (revalidatePath as jest.Mock).mockClear();
+    await seed();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
 });
 
 describe('update mode ({"refresh": true})', () => {
@@ -180,9 +191,113 @@ describe('update mode ({"refresh": true})', () => {
     expect(again.retired).toBe(0);
   });
 
+  it('always drops the prerendered /help index, so the page shows what the button did', async () => {
+    // Production on 2026-12-15: the button unpublished one article and /help went on listing it,
+    // because the index is prerendered at build time and nothing told Next to render it again.
+    await HelpArticle.create({
+      slug: 'resolving-sync-conflicts',
+      title: 'Resolving Sync Conflicts',
+      category: 'offline',
+      excerpt: 'Removed feature',
+      content: 'Dashboard, Conflicts',
+      isPublished: true,
+    });
+    await seed({ refresh: true });
+    expect(revalidatePath).toHaveBeenCalledWith('/help');
+    (revalidatePath as jest.Mock).mockClear();
+    await seed({ refresh: true });
+    expect(revalidatePath).toHaveBeenCalledWith('/help');
+  });
+
+  it('does not drop the index for a caller it refuses', async () => {
+    currentSession = { user: { id: 'u1', role: 'Student' } };
+    await seed({ refresh: true });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
   it('is refused to anyone but an admin', async () => {
     currentSession = { user: { id: 'u1', role: 'Student' } };
     expect((await seed({ refresh: true })).status).toBe(403);
     expect(await HelpArticle.countDocuments()).toBe(0);
+  });
+});
+
+describe('update mode and a published article the code does not list', () => {
+  // On 2026-12-15 update mode reported 14 articles in the code and one retired, yet /help
+  // listed 15: a published row that was in neither list, so nothing ever touched it.
+  const orphan = {
+    slug: 'studying-offline-copy',
+    title: 'Studying Offline',
+    category: 'offline',
+    excerpt: 'Reached the database outside the seed',
+    content: 'old body',
+    isPublished: true,
+    helpfulYes: 3,
+    helpfulNo: 1,
+  };
+
+  it('unpublishes it, names it, and keeps the row and its counts', async () => {
+    await HelpArticle.create(orphan);
+
+    const res = await seed({ refresh: true });
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.orphaned).toBe(1);
+    expect(body.orphanSlugs).toEqual(['studying-offline-copy']);
+    expect(body.message).toContain('unpublished 1 not in code: studying-offline-copy');
+    expect(body.retired).toBe(0);
+
+    const row = await article('studying-offline-copy');
+    expect(row.isPublished).toBe(false);
+    expect(row.helpfulYes).toBe(3);
+    expect(row.helpfulNo).toBe(1);
+    expect(await HelpArticle.countDocuments({ slug: 'studying-offline-copy' })).toBe(1);
+    expect(await HelpArticle.countDocuments({ isPublished: true })).toBe(body.total);
+
+    const again = await (await seed({ refresh: true })).json();
+    expect(again.orphaned).toBe(0);
+    expect(again.orphanSlugs).toEqual([]);
+    expect(again.message).toContain('unpublished 0 not in code');
+    expect(again.message).not.toContain('not in code:');
+  });
+
+  it('leaves every article the code lists published', async () => {
+    await seed();
+    const body = await (await seed({ refresh: true })).json();
+    expect(body.orphaned).toBe(0);
+    expect(body.orphanSlugs).toEqual([]);
+    expect((await article('what-is-flashlearnai')).isPublished).toBe(true);
+    expect(await HelpArticle.countDocuments({ isPublished: true })).toBe(body.total);
+  });
+
+  it('counts a RETIRED_SLUGS article as retired, not as not in code', async () => {
+    await HelpArticle.create({
+      slug: 'resolving-sync-conflicts',
+      title: 'Resolving Sync Conflicts',
+      category: 'offline',
+      excerpt: 'Removed feature',
+      content: 'Dashboard, Conflicts',
+      isPublished: true,
+    });
+    const body = await (await seed({ refresh: true })).json();
+    expect(body.retired).toBe(1);
+    expect(body.orphaned).toBe(0);
+    expect(body.orphanSlugs).toEqual([]);
+    expect(body.message).toContain('unpublished 1 retired, unpublished 0 not in code');
+    expect((await article('resolving-sync-conflicts')).isPublished).toBe(false);
+  });
+
+  it('ignores one that is already unpublished', async () => {
+    await HelpArticle.create({ ...orphan, isPublished: false });
+    const body = await (await seed({ refresh: true })).json();
+    expect(body.orphaned).toBe(0);
+    expect(body.orphanSlugs).toEqual([]);
+  });
+
+  it('is left alone by a plain seed', async () => {
+    await HelpArticle.create(orphan);
+    const body = await (await seed()).json();
+    expect(body.orphaned).toBe(0);
+    expect((await article('studying-offline-copy')).isPublished).toBe(true);
   });
 });

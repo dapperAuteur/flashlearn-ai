@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth/auth';
 import dbConnect from '@/lib/db/dbConnect';
 import { HelpArticle } from '@/models/HelpArticle';
+import { revalidateHelpCenter } from '@/lib/help/revalidateHelpCenter';
 
 interface Params {
   params: Promise<{ id: string }>;
@@ -30,6 +31,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (!article) {
       return NextResponse.json({ error: 'Article not found' }, { status: 404 });
     }
+    revalidateHelpCenter();
 
     return NextResponse.json({ article });
   } catch (error) {
@@ -55,6 +57,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     if (!article) {
       return NextResponse.json({ error: 'Article not found' }, { status: 404 });
     }
+    revalidateHelpCenter();
 
     return NextResponse.json({ message: 'Article deleted' });
   } catch (error) {

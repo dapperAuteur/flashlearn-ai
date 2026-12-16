@@ -21,7 +21,8 @@ which you deliberately skipped, with the reason:
    seed does NOT change an article already published to the help database: a plain seed skips every
    slug that exists. When a bundle changes help text, the handoff tells BAM to press **Update Help
    Articles From Code** on `/admin/settings` after the deploy, which rewrites the seeded slugs in
-   place and unpublishes the slugs in the route's `RETIRED_SLUGS` (add a slug there to retire it).
+   place, unpublishes the slugs in the route's `RETIRED_SLUGS` (add a slug there to retire it), and
+   unpublishes any published article whose slug is in neither list, naming it in the result.
 4. **Tutorials** — `docs/tutorials/`, plus a spec under `e2e/tutorials/` where the flow is worth
    recording as a test.
 5. **A video tutorial script** for any user-visible feature the bundle adds or changes. See below.

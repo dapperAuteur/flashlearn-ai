@@ -296,8 +296,11 @@ export default function AdminSettingsPage() {
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || "Update failed");
+                const notInCode: string[] = Array.isArray(data.orphanSlugs) ? data.orphanSlugs : [];
                 setSeedResult(
-                  `${data.created} created, ${data.updated} updated, ${data.skipped} unchanged, ${data.retired} retired articles unpublished`,
+                  `${data.created} created, ${data.updated} updated, ${data.skipped} unchanged, ${data.retired} retired articles unpublished, unpublished ${data.orphaned ?? notInCode.length} not in code${
+                    notInCode.length > 0 ? `: ${notInCode.join(", ")}` : ""
+                  }`,
                 );
               } catch (err) {
                 setSeedResult(`Error: ${(err as Error).message}`);
@@ -312,7 +315,8 @@ export default function AdminSettingsPage() {
           </button>
           <p className="text-xs text-gray-500">
             Rewrites the text of every default article already in the database to match the code, and
-            unpublishes retired ones. Keeps helpful counts. Use it after a deploy that changes help text.
+            unpublishes retired ones and any published article the code does not list (named in the result).
+            Keeps helpful counts. Use it after a deploy that changes help text.
           </p>
         </div>
         {seedResult && (
