@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth/auth';
 import dbConnect from '@/lib/db/dbConnect';
 import { HelpArticle } from '@/models/HelpArticle';
 import { heldHelpComments } from '@/lib/feedback/heldHelpComments';
+import { revalidateHelpCenter } from '@/lib/help/revalidateHelpCenter';
 
 // GET - List all help articles (including unpublished), and the comments the Inbox did not take
 export async function GET() {
@@ -54,6 +55,7 @@ export async function POST(request: NextRequest) {
     }
 
     const article = await HelpArticle.create(body);
+    revalidateHelpCenter();
 
     return NextResponse.json({ article }, { status: 201 });
   } catch (error) {

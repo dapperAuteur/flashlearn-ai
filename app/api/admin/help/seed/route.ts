@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth/auth';
 import dbConnect from '@/lib/db/dbConnect';
 import { HelpArticle } from '@/models/HelpArticle';
+import { revalidateHelpCenter } from '@/lib/help/revalidateHelpCenter';
 
 const seedArticles = [
   // ──── Getting Started ────
@@ -626,7 +627,10 @@ const TEXT_FIELDS = ['title', 'category', 'excerpt', 'order', 'tags', 'content']
  *
  * Update mode (body {"refresh": true}, the "Update Help Articles From Code" button):
  * also rewrites the text fields of every seeded slug already in the database to match
- * this file, and unpublishes RETIRED_SLUGS.
+ * this file, unpublishes RETIRED_SLUGS, and unpublishes every published article whose
+ * slug is in neither list (one that reached the database some other way, so this file
+ * cannot keep its text current). Those are named in the response as orphanSlugs. Nothing
+ * is deleted, so a row can be republished by hand.
  */
 export async function POST(request: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -649,6 +653,7 @@ export async function POST(request: NextRequest) {
     let skipped = 0;
     let updated = 0;
     let retired = 0;
+    let orphanSlugs: string[] = [];
 
     for (const article of seedArticles) {
       const existing = (await HelpArticle.findOne({ slug: article.slug }).lean()) as Record<string, unknown> | null;
@@ -675,17 +680,42 @@ export async function POST(request: NextRequest) {
         { $set: { isPublished: false } },
       );
       retired = result.modifiedCount;
+
+      // A published article that is neither seeded here nor retired above is one this
+      // file knows nothing about, so the update button could never correct its text.
+      // Unpublish it and name it, so the help center lists exactly what the code says.
+      const knownSlugs = [...seedArticles.map((a) => a.slug), ...RETIRED_SLUGS];
+      const orphans = await HelpArticle.find({ slug: { $nin: knownSlugs }, isPublished: true })
+        .select('slug')
+        .sort({ slug: 1 })
+        .lean<{ slug: string }[]>();
+      orphanSlugs = orphans.map((a) => a.slug);
+      if (orphanSlugs.length > 0) {
+        await HelpArticle.updateMany(
+          { slug: { $in: orphanSlugs }, isPublished: true },
+          { $set: { isPublished: false } },
+        );
+      }
     }
 
+    // The /help index is a build-time prerender; without this, what the database now
+    // says and what the page shows part ways until the next deploy.
+    if (refresh || created > 0) {
+      revalidateHelpCenter();
+    }
+
+    const notInCode = orphanSlugs.length > 0 ? `: ${orphanSlugs.join(', ')}` : '';
     return NextResponse.json({
       message: refresh
-        ? `Created ${created}, updated ${updated}, unchanged ${skipped}, unpublished ${retired} retired`
+        ? `Created ${created}, updated ${updated}, unchanged ${skipped}, unpublished ${retired} retired, unpublished ${orphanSlugs.length} not in code${notInCode}`
         : `Seeded ${created} articles, skipped ${skipped} existing`,
       refresh,
       created,
       skipped,
       updated,
       retired,
+      orphaned: orphanSlugs.length,
+      orphanSlugs,
       total: seedArticles.length,
     });
   } catch (error) {
